@@ -280,6 +280,13 @@ opt-out. The code keeps ads storage, Google signals and ad personalisation off. 
   "Modelling contributions" / "Recommendations for your business").
 - Don't link Google Ads.
 
+## Booking request emails
+When a customer uses "Request to book" on a lower price, the request is saved (Admin → Fare requests) and,
+if email is set up, two emails go out through Resend: an alert to `ADMIN_EMAIL` (comma-separate several
+addresses) with the customer's contact details, flights, price, market, seller and the seller's booking link,
+and a confirmation to the customer without the market or seller. Needs `RESEND_API_KEY`, `EMAIL_FROM` and
+`ADMIN_EMAIL`. Admin → Fare requests shows whether alerts are on.
+
 ## Known limitations / later
 
 **Origins outside the UK.** The **Any airport** tab lets users fly from anywhere. Still UK-specific:

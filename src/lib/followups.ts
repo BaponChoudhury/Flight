@@ -161,17 +161,18 @@ export function siteUrl(): string {
   return vercel ? `https://${vercel}` : "http://localhost:3000";
 }
 
-export async function sendEmail(to: string, msg: { subject: string; html: string; text: string }, unsubscribeUrl: string): Promise<void> {
+/** Sends through Resend. `unsubscribeUrl` adds one-click unsubscribe headers (for optional emails only). */
+export async function sendEmail(to: string | string[], msg: { subject: string; html: string; text: string }, unsubscribeUrl?: string): Promise<void> {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: process.env.EMAIL_FROM,
-      to: [to],
+      to: Array.isArray(to) ? to : [to],
       subject: msg.subject,
       html: msg.html,
       text: msg.text,
-      headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      ...(unsubscribeUrl ? { headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
     }),
     signal: AbortSignal.timeout(15_000),
   });

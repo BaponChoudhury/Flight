@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
+import { adminEmails, notifyFareRequest } from "@/lib/fare-request-email";
+import { emailConfigured } from "@/lib/followups";
 import { getStore } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -31,14 +33,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This price has expired. Please tap 'Get booking links' again to re-check it." }, { status: 410 });
 
   const id = `fr_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
-  await store.createFareRequest({
+  const fareRequest = {
     id,
     quote_id: quote.id,
     created_at: new Date().toISOString(),
-    status: "new",
+    status: "new" as const,
     contact: { name, email, phone },
     notes: body.notes?.trim().slice(0, 1000) || null,
-  });
+  };
+  await store.createFareRequest(fareRequest);
+  // Saved first, so a failed email never loses the request; the outcome goes to the logs.
+  const emailed = await notifyFareRequest(fareRequest, quote);
+  console.log(`fare request ${id}: admin email ${emailed.admin}; customer email ${emailed.customer}`);
   return NextResponse.json({ requestId: id, priceGbp: quote.price_gbp }, { status: 201 });
 }
 
@@ -47,5 +53,5 @@ export async function GET(request: Request) {
   const denied = requireAdmin(request);
   if (denied) return denied;
   const requests = await getStore().listFareRequests(100);
-  return NextResponse.json({ requests });
+  return NextResponse.json({ requests, emailConfigured: emailConfigured(), adminEmailCount: adminEmails().length });
 }
