@@ -66,6 +66,7 @@ interface FareRequestRow {
 
 function FareRequests() {
   const [rows, setRows] = useState<FareRequestRow[] | null>(null);
+  const [alerts, setAlerts] = useState<{ emailConfigured: boolean; adminEmailCount: number } | null>(null);
   const [error, setError] = useState("");
   async function load() {
     setError("");
@@ -77,6 +78,7 @@ function FareRequests() {
       return;
     }
     setRows(d.requests);
+    setAlerts({ emailConfigured: d.emailConfigured, adminEmailCount: d.adminEmailCount });
   }
   useEffect(() => {
     load();
@@ -88,6 +90,18 @@ function FareRequests() {
         Customers asked us to book these lower prices. The market, seller and local price are only shown here. Check the price is still available
         before contacting the customer — quotes are valid for 30 minutes.
       </p>
+      {alerts && (
+        <p className="mb-2 text-sm">
+          Email alerts:{" "}
+          <strong>
+            {!alerts.emailConfigured
+              ? "off: set RESEND_API_KEY and EMAIL_FROM"
+              : alerts.adminEmailCount
+                ? `on, to ${alerts.adminEmailCount} admin address${alerts.adminEmailCount === 1 ? "" : "es"} (ADMIN_EMAIL)`
+                : "off: set ADMIN_EMAIL"}
+          </strong>
+        </p>
+      )}
       <button type="button" className="mb-2 rounded border border-slate-300 px-3 py-1 text-sm dark:border-slate-600" onClick={load}>Refresh</button>
       {error && <p className="text-sm text-rose-700">{error}</p>}
       {rows?.length === 0 && <p className="text-sm">No requests yet.</p>}
